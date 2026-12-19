@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#15122E" />
+    <meta name="description" content="Кое-что для тебя. Открой ровно в полночь." />
+    <meta property="og:title" content="Кое-что для тебя" />
+    <meta property="og:description" content="Открой ровно в полночь." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Кое-что для тебя</title>
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+
+    <main>
+      <!-- ЭКРАН 1: таймер -->
+      <section id="screen-timer" class="screen" aria-label="Обратный отсчёт">
+        <svg class="ridge" viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path class="ridge-back" d="M0 220V150l90-30 70 15 90-55 70 30 80-50 70 35 70-25 80 50 80-35 80-45 80 50 70-20 80 40 80-45 80 35 80-25 90 45 100-25v125Z" />
+          <path class="ridge-snow" d="M380 72l20-12 22 15-10-2-10 7-10-6Zm378-19 22-13 22 15-11-3-10 7-11-7Zm312 25 20-13 22 15-10-2-11 6-9-6Z" />
+          <path class="ridge-front" d="M0 220v-45l120-25 100 18 110-33 100 25 90-20 120 30 120-25 120 27 110-22 110 18 120-28 110 25 110-15v70Z" />
+        </svg>
+        <div class="timer">
+          <div class="countdown" role="timer" aria-live="off">
+            <div class="cd-group">
+              <span class="cd-num" data-unit="days"></span>
+              <span class="cd-label" data-label="days"></span>
+            </div>
+            <span class="cd-sep" aria-hidden="true">:</span>
+            <div class="cd-group">
+              <span class="cd-num" data-unit="hours"></span>
+              <span class="cd-label" data-label="hours"></span>
+            </div>
+            <span class="cd-sep" aria-hidden="true">:</span>
+            <div class="cd-group">
+              <span class="cd-num" data-unit="minutes"></span>
+              <span class="cd-label" data-label="minutes"></span>
+            </div>
+            <span class="cd-sep" aria-hidden="true">:</span>
+            <div class="cd-group">
+              <span class="cd-num" data-unit="seconds"></span>
+              <span class="cd-label" data-label="seconds"></span>
+            </div>
+          </div>
+          <p class="cd-sr visually-hidden" aria-live="polite"></p>
+          <p class="tease">
+            Ровно в полночь здесь кое-что случится.<br />
+            Не закрывай вкладку.
+          </p>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 2: торт -->
+      <section id="screen-cake" class="screen" aria-label="Торт со свечами">
+        <div class="cake-room">
+          <div class="cake-glow" aria-hidden="true"></div>
+
+          <header class="cake-head">
+            <h1 class="cake-title"></h1>
+          </header>
+
+          <div class="cake-stage">
+            <svg class="cake" viewBox="0 0 360 340" role="img" aria-label="Праздничный торт"></svg>
+          </div>
+
+          <div class="cake-controls">
+            <div class="meter" hidden>
+              <div class="meter-track" role="meter" aria-label="Сила дуновения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="meter-fill"></div>
+                <div class="meter-mark" aria-hidden="true"></div>
+              </div>
+              <p class="meter-status" aria-live="polite"></p>
+            </div>
+
+            <button class="btn btn-primary" type="button" data-action="blow">
+              Загадай желание и задуй свечи
+            </button>
+            <button class="btn-link" type="button" data-action="tap-mode">
+              Нет микрофона? Задуть касанием
+            </button>
+            <p class="cake-hint" aria-live="polite" hidden></p>
+          </div>
+
+          <article class="greeting" hidden>
+            <h2 class="greeting-title"></h2>
+            <div class="greeting-text visually-hidden"></div>
+            <div class="greeting-typed" aria-hidden="true"></div>
+            <button class="btn btn-primary greeting-next" type="button" data-action="to-map" hidden>
+              Наши места →
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: карта -->
+      <section id="screen-map" class="screen" aria-label="Карта наших мест">
+        <div id="map" class="map" aria-label="Карта"></div>
+
+        <aside class="sheet" aria-live="polite">
+          <button class="sheet-handle" type="button" aria-label="Свернуть карточку" aria-expanded="true">
+            <span></span>
+          </button>
+          <div class="sheet-body"></div>
+          <nav class="sheet-nav" aria-label="Листать воспоминания">
+            <button class="nav-btn" type="button" data-nav="prev" aria-label="Предыдущее воспоминание">←</button>
+            <span class="nav-count"></span>
+            <button class="nav-btn" type="button" data-nav="next" aria-label="Следующее воспоминание">→</button>
+          </nav>
+        </aside>
+      </section>
+    </main>
+
+    <button class="sound-toggle" type="button" aria-pressed="false" aria-label="Включить музыку" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="ico-note" d="M9 18V5l11-2v13" />
+        <circle class="ico-note" cx="6" cy="18" r="3" />
+        <circle class="ico-note" cx="17" cy="16" r="3" />
+        <path class="ico-off" d="M3 3l18 18" />
+      </svg>
+    </button>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
