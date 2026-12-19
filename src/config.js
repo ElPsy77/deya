@@ -93,6 +93,12 @@ export default {
       lat: 43.250169, // улица Тлендиева, 54
       lng: 76.872453,
       text: 'Моя основная хата.',
+      photos: [
+        '/photos/berloga/1.jpg',
+        '/photos/berloga/2.jpg',
+        '/photos/berloga/3.jpg',
+        '/photos/berloga/4.jpg',
+      ],
     },
     {
       title: 'Тут мы рисовали)',
