@@ -187,7 +187,7 @@ export function createMemoryMap(screen, { memories, finale }) {
     if (index === -1) {
       title = 'Наши места';
       html = `
-        <p class="sheet-text">${items.length} ${plural(items.length, ['точка', 'точки', 'точек'])} на карте, где нам было особенно хорошо. Листай по порядку или нажимай на сердечки.</p>
+        <p class="sheet-text">${items.length} ${plural(items.length, ['место', 'места', 'мест'])} на карте, где нам, твоим близким, было особенно хорошо. Листай по порядку или нажимай на сердечко.</p>
         <button class="btn btn-primary sheet-start" type="button">Начать с первого</button>`;
     } else if (index === last) {
       title = finale.title;
