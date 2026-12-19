@@ -60,6 +60,7 @@ export default {
       lat: 43.171617,
       lng: 76.71507,
       text: 'Тут сколько пар было проспано.',
+      photos: ['/photos/krevetki/1.jpg', '/photos/krevetki/2.jpg', '/photos/krevetki/3.jpg', '/photos/krevetki/4.jpg', '/photos/krevetki/5.jpg'],
     },
     {
       title: 'Я никогда не забуду твоё «да»',
