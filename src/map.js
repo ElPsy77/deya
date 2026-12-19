@@ -176,7 +176,7 @@ export function createMemoryMap(screen, { memories, finale }) {
     return `<div class="gallery${photos.length === 1 ? ' is-single' : ''}" role="list" aria-label="Фото">${photos
       .map(
         (src, i) =>
-          `<button class="gallery-item" type="button" role="listitem" data-photo="${i}" aria-label="Открыть фото ${i + 1} из ${photos.length}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></button>`,
+          `<button class="gallery-item" type="button" role="listitem" data-photo="${i}" aria-label="Открыть фото ${i + 1} из ${photos.length}"><img src="${esc(src)}" alt="" decoding="async" /></button>`,
       )
       .join('')}</div>`;
   }

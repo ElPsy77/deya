@@ -930,8 +930,9 @@ body:not([data-screen='cake']) .flame-core {
 }
 
 .gallery-item {
-  flex: 0 0 80%;
-  height: min(24dvh, 220px);
+  /* ширина — по пропорциям фото, чтобы картинка была видна целиком */
+  flex: none;
+  height: min(26dvh, 230px);
   padding: 0;
   border: 0;
   border-radius: 14px;
@@ -941,14 +942,11 @@ body:not([data-screen='cake']) .flame-core {
   cursor: zoom-in;
 }
 
-.gallery.is-single .gallery-item {
-  flex-basis: 100%;
-}
-
 .gallery-item img {
   display: block;
-  width: 100%;
+  width: auto;
   height: 100%;
+  max-width: min(85vw, 520px);
   object-fit: cover;
 }
 
@@ -1221,8 +1219,7 @@ body:not([data-screen='cake']) .flame-core {
   }
 
   .gallery-item {
-    flex-basis: 85%;
-    height: 220px;
+    height: 230px;
   }
 
 
