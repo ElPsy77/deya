@@ -41,6 +41,18 @@ export default {
       lat: 43.252264,
       lng: 76.883742,
       text: 'А кто сюда всю ночь через темень шёл)',
+      photos: [
+        '/photos/ternii/1.jpg',
+        '/photos/ternii/2.jpg',
+        '/photos/ternii/3.jpg',
+        '/photos/ternii/4.jpg',
+        '/photos/ternii/5.jpg',
+        '/photos/ternii/6.jpg',
+        '/photos/ternii/7.jpg',
+        '/photos/ternii/8.jpg',
+        '/photos/ternii/9.jpg',
+        '/photos/ternii/10.jpg',
+      ],
     },
     {
       title: 'Церковь',
