@@ -793,7 +793,8 @@ body:not([data-screen='cake']) .flame-core {
 .heart-marker b {
   position: absolute;
   z-index: 2;
-  inset: 0 0 7px;
+  inset: 0 0 3px;
+  line-height: 1;
   display: grid;
   place-items: center;
   font-family: var(--font-display);
