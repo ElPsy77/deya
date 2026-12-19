@@ -709,6 +709,18 @@ body[data-screen='map'] #sky {
   background: #1c1733;
 }
 
+/* Акварель: светлая «бумага», пока грузятся плитки, и тёмно-сливовый пунктир,
+   чтобы маршрут читался на светлой карте */
+.map[data-tiles='watercolor'],
+.map[data-tiles='watercolor'].leaflet-container {
+  background: #efe4d2;
+}
+
+.map[data-tiles='watercolor'] .memory-route {
+  stroke: #5b2a5e;
+  stroke-opacity: 0.9;
+}
+
 /* Светлые тайлы OSM превращаем в тёмные тёплые */
 .map[data-tiles='osm'] .leaflet-tile-pane {
   filter: invert(1) grayscale(1) brightness(0.72) contrast(1.15) sepia(0.5) saturate(1.5) hue-rotate(-25deg) brightness(1.15);

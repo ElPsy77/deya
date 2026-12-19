@@ -6,13 +6,29 @@ import { motion } from './motion.js';
 
 const HEART = 'M12 21.2 3.9 13.3a5.2 5.2 0 0 1 0-7.4 5.3 5.3 0 0 1 7.5 0l.6.6.6-.6a5.3 5.3 0 0 1 7.5 0 5.2 5.2 0 0 1 0 7.4Z';
 
-// Тайлы OpenStreetMap: без API-ключа. Тёмный тёплый вид задаётся CSS-фильтром в style.css.
-// (Тёмные тайлы CARTO теперь требуют ключ и отдают картинки с надписью «API KEY REQUIRED».)
+// Основная подложка — акварель Stamen Watercolor от Stadia Maps.
+// Ключ в коде не нужен: Stadia пускает запросы с доменов, добавленных в их кабинете.
+// Если домен не добавлен (или Stadia недоступна), сайт сам переключится
+// на OpenStreetMap: ключ не нужен, тёмный вид задаётся CSS-фильтром.
 const TILES = {
-  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  options: {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  watercolor: {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg',
+    options: {
+      maxNativeZoom: 16,
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> ' +
+        '&copy; <a href="https://stamen.com/">Stamen Design</a> ' +
+        '&copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> ' +
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
+  },
+  osm: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
   },
 };
 
@@ -42,8 +58,20 @@ export function createMemoryMap(screen, { memories, finale }) {
   L.control.attribution({ position: 'topright', prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
   map.fitBounds(bounds, { padding: [40, 40] });
 
-  L.tileLayer(TILES.url, TILES.options).addTo(map);
-  mapEl.dataset.tiles = 'osm';
+  let tileLayer = L.tileLayer(TILES.watercolor.url, TILES.watercolor.options).addTo(map);
+  mapEl.dataset.tiles = 'watercolor';
+  let loaded = 0;
+  let failed = 0;
+  tileLayer.on('tileload', () => (loaded += 1));
+  tileLayer.on('tileerror', () => {
+    failed += 1;
+    // Ни одна плитка не загрузилась — домен не подключён в Stadia или сервис недоступен
+    if (failed >= 3 && loaded === 0 && mapEl.dataset.tiles === 'watercolor') {
+      map.removeLayer(tileLayer);
+      tileLayer = L.tileLayer(TILES.osm.url, TILES.osm.options).addTo(map);
+      mapEl.dataset.tiles = 'osm';
+    }
+  });
 
   // Пунктир по хронологии
   L.polyline(latlngs, {
