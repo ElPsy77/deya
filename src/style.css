@@ -709,12 +709,7 @@ body[data-screen='map'] #sky {
   background: #1c1733;
 }
 
-/* Тёплый тон для тёмных тайлов CARTO */
-.map[data-tiles='carto'] .leaflet-tile-pane {
-  filter: sepia(0.5) saturate(1.5) hue-rotate(-25deg) brightness(1.15) contrast(0.95);
-}
-
-/* Запасной вариант: светлые тайлы OSM превращаем в тёмные тёплые */
+/* Светлые тайлы OSM превращаем в тёмные тёплые */
 .map[data-tiles='osm'] .leaflet-tile-pane {
   filter: invert(1) grayscale(1) brightness(0.72) contrast(1.15) sepia(0.5) saturate(1.5) hue-rotate(-25deg) brightness(1.15);
 }
