@@ -1030,6 +1030,86 @@ body:not([data-screen='cake']) .flame-core {
   color: var(--milk-dim);
 }
 
+/* ─── «Мы здесь»: новая точка и загрузка фото ─────────────────── */
+.heart-icon-here svg {
+  fill: var(--honey);
+}
+
+.heart-icon-here .heart-marker {
+  animation: here-pop 0.7s var(--ease-out) both;
+}
+
+.heart-icon-here .heart-marker::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  border: 2px solid var(--honey);
+  opacity: 0;
+  animation: here-ring 2.2s ease-out 0.7s infinite;
+  pointer-events: none;
+}
+
+@keyframes here-pop {
+  0% {
+    transform: scale(0) translateY(20px);
+  }
+  70% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes here-ring {
+  0% {
+    opacity: 0.8;
+    scale: 0.6;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+.here-upload {
+  position: relative;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.here-upload.is-busy {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.here-status {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--milk-dim);
+  text-align: center;
+}
+
+.here-status[data-kind='ok'] {
+  color: var(--honey);
+}
+
+.here-status[data-kind='error'] {
+  color: var(--rose);
+}
+
+.here-empty {
+  margin: 0 0 1rem;
+  font-style: italic;
+  color: var(--milk-dim);
+}
+
 /* ─── Просмотр фото на весь экран ──────────────────────────── */
 .lightbox {
   position: fixed;
@@ -1294,6 +1374,8 @@ body:not([data-screen='cake']) .flame-core {
   .cd-sep,
   .caret,
   .heart-icon.is-active .heart-marker,
+  .heart-icon-here .heart-marker,
+  .heart-icon-here .heart-marker::after,
   .meter[data-state='calibrating'] .meter-track {
     animation: none;
   }

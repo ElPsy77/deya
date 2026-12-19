@@ -39,7 +39,7 @@ const TILE_DEFAULTS = { keepBuffer: 1, updateWhenZooming: false, updateWhenIdle:
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
-export function createMemoryMap(screen, { memories, finale }) {
+export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
   const mapEl = screen.querySelector('#map');
   const sheet = screen.querySelector('.sheet');
   const head = sheet.querySelector('.sheet-head');
@@ -54,7 +54,9 @@ export function createMemoryMap(screen, { memories, finale }) {
     ? [...memories].sort((a, b) => a.date.localeCompare(b.date))
     : [...memories];
   const latlngs = items.map((m) => L.latLng(m.lat, m.lng));
-  const bounds = L.latLngBounds(latlngs);
+  let bounds = L.latLngBounds(latlngs);
+  // «Мы здесь»: место праздника. Скрыто, пока не пройдены все воспоминания
+  const here = hereCfg && Number.isFinite(hereCfg.lat) && Number.isFinite(hereCfg.lng) ? hereCfg : null;
 
   const map = L.map(mapEl, {
     zoomControl: false,
@@ -132,13 +134,140 @@ export function createMemoryMap(screen, { memories, finale }) {
     return marker;
   });
 
-  // index: -1 — вступление, 0..n-1 — воспоминания, n — финал
+  // index: -1 — вступление, 0..n-1 — воспоминания, затем «Мы здесь» (если задано) и финал
   let index = -1;
-  const last = items.length;
+  const hereIndex = here ? items.length : -2;
+  const last = items.length + (here ? 1 : 0);
+  let hereMarker = null;
+  let herePhotos = here && Array.isArray(here.photos) ? [...here.photos] : [];
+  let uploadedLoaded = false;
   let collapsed = false;
   let collapseY = 0;
 
   const photosOf = (m) => (Array.isArray(m.photos) && m.photos.length ? m.photos : m.photo ? [m.photo] : []);
+  const currentPhotos = () => (index === hereIndex ? herePhotos : index >= 0 && index < items.length ? photosOf(items[index]) : []);
+
+  /** Показать точку «Мы здесь» с продолжением пунктира */
+  function revealHere() {
+    if (!here || hereMarker) return;
+    const at = L.latLng(here.lat, here.lng);
+    L.polyline([latlngs[latlngs.length - 1], at], {
+      color: '#FFC65C',
+      weight: 2.5,
+      opacity: 0.85,
+      dashArray: '2 9',
+      lineCap: 'round',
+      className: 'memory-route memory-route-new',
+      interactive: false,
+    }).addTo(map);
+    hereMarker = L.marker(at, {
+      icon: L.divIcon({
+        className: 'heart-icon heart-icon-here',
+        html: `<span class="heart-marker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg><b>★</b></span>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 40],
+      }),
+      keyboard: true,
+      title: here.title,
+      alt: here.title,
+      riseOnHover: true,
+    }).addTo(map);
+    hereMarker.on('click', () => go(hereIndex));
+    bounds = L.latLngBounds([...latlngs, at]);
+  }
+
+  async function loadUploaded() {
+    try {
+      const res = await fetch('/api/photos', { cache: 'no-store' });
+      if (!res.ok) return;
+      const { photos = [] } = await res.json();
+      const own = Array.isArray(here.photos) ? here.photos : [];
+      herePhotos = [...photos.map((p) => p.url), ...own];
+      uploadedLoaded = true;
+      if (index === hereIndex) renderHereGallery();
+    } catch {
+      /* без сети просто покажем то, что есть */
+    }
+  }
+
+  function renderHereGallery() {
+    const slot = body.querySelector('.here-gallery');
+    if (!slot) return;
+    slot.innerHTML = herePhotos.length
+      ? galleryHtml({ photos: herePhotos })
+      : `<p class="here-empty">${uploadedLoaded ? 'Пока здесь пусто — самое время это исправить.' : 'Загружаю фото…'}</p>`;
+    bindGallery();
+  }
+
+  function bindGallery() {
+    body.querySelectorAll('[data-photo]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const title = index === hereIndex ? here.title : items[index].title;
+        openLightbox(currentPhotos(), Number(btn.dataset.photo), title);
+      }),
+    );
+  }
+
+  /** Уменьшаем фото прямо в телефоне: быстрее загрузка, меньше трафика */
+  function shrink(file) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1600;
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * k);
+        canvas.height = Math.round(img.naturalHeight * k);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((b) => resolve(b || file), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file); // не смогли открыть (например, HEIC вне Safari) — отправим как есть
+      };
+      img.src = url;
+    });
+  }
+
+  async function uploadFiles(files) {
+    const status = body.querySelector('.here-status');
+    const label = body.querySelector('.here-upload');
+    const say = (t, kind = '') => {
+      if (!status) return;
+      status.hidden = false;
+      status.textContent = t;
+      status.dataset.kind = kind;
+      status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    label?.classList.add('is-busy');
+    let done = 0;
+    try {
+      for (const file of files) {
+        say(files.length > 1 ? `Загружаю ${done + 1} из ${files.length}…` : 'Загружаю…');
+        const blob = await shrink(file);
+        const res = await fetch('/api/photos', {
+          method: 'POST',
+          headers: { 'content-type': blob.type || file.type || 'image/jpeg' },
+          body: blob,
+        });
+        if (!res.ok) {
+          const { error } = await res.json().catch(() => ({}));
+          throw new Error(error || 'Не получилось загрузить');
+        }
+        const { url } = await res.json();
+        herePhotos = [url, ...herePhotos];
+        done += 1;
+        if (index === hereIndex) renderHereGallery();
+      }
+      say(done > 1 ? `Готово! ${done} фото сохранены на карте` : 'Готово! Фото сохранено на карте', 'ok');
+    } catch (err) {
+      say(`${err.message}. Попробуй ещё раз.`, 'error');
+    } finally {
+      label?.classList.remove('is-busy');
+    }
+  }
 
   function isWide() {
     return window.matchMedia('(min-width: 760px)').matches;
@@ -189,6 +318,16 @@ export function createMemoryMap(screen, { memories, finale }) {
       html = `
         <p class="sheet-text">${items.length} ${plural(items.length, ['место', 'места', 'мест'])} на карте, где нам, твоим близким, было особенно хорошо. Листай по порядку или нажимай на сердечко.</p>
         <button class="btn btn-primary sheet-start" type="button">Начать с первого</button>`;
+    } else if (index === hereIndex) {
+      title = here.title;
+      html = `
+        ${here.text ? `<p class="sheet-text">${esc(here.text)}</p>` : ''}
+        <div class="here-gallery"></div>
+        <p class="here-status" role="status" aria-live="polite" hidden></p>
+        <label class="btn btn-primary here-upload">
+          <input type="file" accept="image/*" multiple hidden />
+          <span>Добавить фото</span>
+        </label>`;
     } else if (index === last) {
       title = finale.title;
       html = `
@@ -212,25 +351,37 @@ export function createMemoryMap(screen, { memories, finale }) {
     body.scrollTop = 0;
     body.querySelector('.sheet-start')?.addEventListener('click', () => go(0));
     body.querySelector('.sheet-restart')?.addEventListener('click', () => go(-1));
-    body.querySelectorAll('[data-photo]').forEach((btn) =>
-      btn.addEventListener('click', () => openLightbox(photosOf(items[index]), Number(btn.dataset.photo), items[index].title)),
-    );
+    bindGallery();
+    if (index === hereIndex) {
+      renderHereGallery();
+      loadUploaded();
+      const input = body.querySelector('.here-upload input');
+      input.addEventListener('change', () => {
+        const files = [...input.files];
+        input.value = '';
+        if (files.length) uploadFiles(files);
+      });
+    }
 
-    count.textContent = index >= 0 && index < last ? `${index + 1} из ${items.length}` : '';
+    count.textContent =
+      index === hereIndex ? 'Сейчас' : index >= 0 && index < items.length ? `${index + 1} из ${items.length}` : '';
     prevBtn.disabled = index === -1;
     nextBtn.disabled = index === last;
 
     markers.forEach((mk, i) => mk.getElement()?.classList.toggle('is-active', i === index));
-    sheet.dataset.kind = index === -1 ? 'intro' : index === last ? 'finale' : 'memory';
+    hereMarker?.getElement()?.classList.toggle('is-active', index === hereIndex);
+    sheet.dataset.kind = index === -1 ? 'intro' : index === last ? 'finale' : index === hereIndex ? 'here' : 'memory';
   }
 
   function go(i) {
     index = Math.max(-1, Math.min(last, i));
+    if (here && index >= hereIndex) revealHere();
     render();
     setCollapsed(false);
     // Высота карточки меняется вместе с содержимым — летим после перерисовки
     requestAnimationFrame(() => {
-      if (index >= 0 && index < last) flyToPoint(latlngs[index], 14);
+      if (index >= 0 && index < items.length) flyToPoint(latlngs[index], 14);
+      else if (index === hereIndex) flyToPoint(L.latLng(here.lat, here.lng), 15);
       else flyToAll();
     });
   }
