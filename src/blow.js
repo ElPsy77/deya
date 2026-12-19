@@ -10,9 +10,9 @@
 //     не меньше HOLD_MS подряд, поэтому одиночный хлопок свечи не гасит.
 
 const CALIBRATION_MS = 1500;
-const HOLD_MS = 220; // сколько держать порог до первого срабатывания
-const REPEAT_MS = 260; // как часто гасить следующие свечи, если дуть дальше
-const GAP_MS = 90; // короткие провалы внутри одного дуновения не сбрасывают счёт
+const HOLD_MS = 120; // сколько держать порог до первого срабатывания
+const REPEAT_MS = 160; // как часто гасить следующие свечи, если дуть дальше
+const GAP_MS = 140; // короткие провалы внутри одного дуновения не сбрасывают счёт
 const LOW_HZ = [80, 500];
 
 /**
@@ -138,8 +138,9 @@ export class BlowDetector {
         const s = [...arr].sort((x, y) => x - y);
         return s[Math.floor(s.length * 0.9)] || 0;
       };
-      this.rmsTh = Math.min(0.25, Math.max(0.03, p90(this.calib.rms) * 3));
-      this.lowTh = Math.max(0.0018, p90(this.calib.low) * 4);
+      // Порог мягкий: дуть должно быть легко даже с расстояния вытянутой руки
+      this.rmsTh = Math.min(0.12, Math.max(0.015, p90(this.calib.rms) * 2));
+      this.lowTh = Math.max(0.001, p90(this.calib.low) * 2.5);
       this.setState('listening');
     }
 
