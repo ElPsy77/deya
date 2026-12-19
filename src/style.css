@@ -1405,3 +1405,12 @@ body:not([data-screen='cake']) .flame-core {
     transform: none;
   }
 }
+
+/* Закрытая точка «Мы здесь»: обратный отсчёт до открытия */
+.here-lock {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--honey, #ffc65c);
+}

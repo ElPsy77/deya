@@ -141,6 +141,10 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
   let hereMarker = null;
   let herePhotos = here && Array.isArray(here.photos) ? [...here.photos] : [];
   let uploadedLoaded = false;
+  // Точка «Мы здесь» может открываться позже (here.opensAt): до этого — карточка с обратным отсчётом
+  const opensAt = here?.opensAt ? Date.parse(here.opensAt) : NaN;
+  const isLocked = () => Number.isFinite(opensAt) && Date.now() < opensAt;
+  let lockTimer = 0;
   const api = here?.test ? '/api/photos?dry=1' : '/api/photos';
   let collapsed = false;
   let collapseY = 0;
@@ -319,6 +323,11 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
       html = `
         <p class="sheet-text">${items.length} ${plural(items.length, ['место', 'места', 'мест'])} на карте, где нам, твоим близким, было особенно хорошо. Листай по порядку или нажимай на сердечко.</p>
         <button class="btn btn-primary sheet-start" type="button">Начать с первого</button>`;
+    } else if (index === hereIndex && isLocked()) {
+      title = 'Последняя точка';
+      html = `
+        <p class="sheet-text">Откроется в ${new Date(opensAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' })}. Потерпи немного)</p>
+        <p class="here-lock" aria-live="off"></p>`;
     } else if (index === hereIndex) {
       title = here.title;
       html = `
@@ -354,7 +363,23 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
     body.querySelector('.sheet-start')?.addEventListener('click', () => go(0));
     body.querySelector('.sheet-restart')?.addEventListener('click', () => go(-1));
     bindGallery();
-    if (index === hereIndex) {
+    clearInterval(lockTimer);
+    if (index === hereIndex && isLocked()) {
+      const el = body.querySelector('.here-lock');
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((opensAt - Date.now()) / 1000));
+        const h = Math.floor(left / 3600);
+        const mm = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
+        const ss = String(left % 60).padStart(2, '0');
+        el.textContent = h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+        if (!isLocked()) {
+          clearInterval(lockTimer);
+          go(hereIndex);
+        }
+      };
+      tick();
+      lockTimer = setInterval(tick, 1000);
+    } else if (index === hereIndex) {
       renderHereGallery();
       loadUploaded();
       const input = body.querySelector('.here-upload input');
@@ -366,7 +391,7 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
     }
 
     count.textContent =
-      index === hereIndex ? 'Сейчас' : index >= 0 && index < items.length ? `${index + 1} из ${items.length}` : '';
+      index === hereIndex ? (isLocked() ? 'Скоро' : 'Сейчас') : index >= 0 && index < items.length ? `${index + 1} из ${items.length}` : '';
     prevBtn.disabled = index === -1;
     nextBtn.disabled = index === last;
 
@@ -377,13 +402,14 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
 
   function go(i) {
     index = Math.max(-1, Math.min(last, i));
-    if (here && index >= hereIndex) revealHere();
+    if (here && index >= hereIndex && !isLocked()) revealHere();
     render();
     setCollapsed(false);
     // Высота карточки меняется вместе с содержимым — летим после перерисовки
     requestAnimationFrame(() => {
       if (index >= 0 && index < items.length) flyToPoint(latlngs[index], 14);
-      else if (index === hereIndex) flyToPoint(L.latLng(here.lat, here.lng), 15);
+      else if (index === hereIndex && !isLocked()) flyToPoint(L.latLng(here.lat, here.lng), 15);
+      else if (index === hereIndex) flyToPoint(latlngs[latlngs.length - 1], 13);
       else flyToAll();
     });
   }
