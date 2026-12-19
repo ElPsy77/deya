@@ -141,6 +141,7 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
   let hereMarker = null;
   let herePhotos = here && Array.isArray(here.photos) ? [...here.photos] : [];
   let uploadedLoaded = false;
+  const api = here?.test ? '/api/photos?dry=1' : '/api/photos';
   let collapsed = false;
   let collapseY = 0;
 
@@ -178,7 +179,7 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
 
   async function loadUploaded() {
     try {
-      const res = await fetch('/api/photos', { cache: 'no-store' });
+      const res = await fetch(api, { cache: 'no-store' });
       if (!res.ok) return;
       const { photos = [] } = await res.json();
       const own = Array.isArray(here.photos) ? here.photos : [];
@@ -247,7 +248,7 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
       for (const file of files) {
         say(files.length > 1 ? `Загружаю ${done + 1} из ${files.length}…` : 'Загружаю…');
         const blob = await shrink(file);
-        const res = await fetch('/api/photos', {
+        const res = await fetch(api, {
           method: 'POST',
           headers: { 'content-type': blob.type || file.type || 'image/jpeg' },
           body: blob,
@@ -321,6 +322,7 @@ export function createMemoryMap(screen, { memories, finale, here: hereCfg }) {
     } else if (index === hereIndex) {
       title = here.title;
       html = `
+        ${here.test ? '<p class="here-test">Тестовый режим: фото сохранятся отдельно и на настоящем сайте не появятся</p>' : ''}
         ${here.text ? `<p class="sheet-text">${esc(here.text)}</p>` : ''}
         <div class="here-gallery"></div>
         <p class="here-status" role="status" aria-live="polite" hidden></p>

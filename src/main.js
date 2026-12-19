@@ -31,6 +31,8 @@ const params = new URLSearchParams(location.search);
 const testSeconds = parseInt(params.get('test'), 10);
 const skip = params.get('skip');
 const isTest = Number.isFinite(testSeconds) && testSeconds > 0;
+// ?here=test — проверить точку «Мы здесь»: фото уходят в служебную папку и на сайте не видны
+const hereTest = params.get('here') === 'test';
 const target = isTest ? Date.now() + testSeconds * 1000 : zonedTimeToUtc(config.birthday, config.timezone);
 
 // ─── Экран 1: таймер ──────────────────────────────────────
@@ -245,7 +247,17 @@ onScreen('cake', () => {
 onScreen('map', () => {
   detector?.stop();
   sky.stop();
-  if (!memoryMap) memoryMap = createMemoryMap($('#screen-map'), config);
+  if (!memoryMap) {
+    const here = hereTest
+      ? {
+          ...config.here,
+          lat: Number.isFinite(config.here?.lat) ? config.here.lat : 43.2389,
+          lng: Number.isFinite(config.here?.lng) ? config.here.lng : 76.9454,
+          test: true,
+        }
+      : config.here;
+    memoryMap = createMemoryMap($('#screen-map'), { ...config, here });
+  }
   // Ждём начала перехода, чтобы Leaflet знал реальный размер контейнера
   requestAnimationFrame(() => memoryMap.activate());
 });

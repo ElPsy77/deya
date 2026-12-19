@@ -1104,6 +1104,15 @@ body:not([data-screen='cake']) .flame-core {
   color: var(--rose);
 }
 
+.here-test {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(245, 138, 174, 0.15);
+  color: var(--rose);
+  font-size: 0.85rem;
+}
+
 .here-empty {
   margin: 0 0 1rem;
   font-style: italic;

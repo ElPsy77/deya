@@ -5,6 +5,7 @@
 // GET  /api/photos        → { photos: [{ url, uploadedAt }] }, новые сверху
 // POST /api/photos        → тело запроса — картинка (image/jpeg, png, webp, heic)
 // POST /api/photos?dry=1  → то же, но в служебную папку: для проверки, на сайте не видно
+// GET  /api/photos?dry=1  → список фото из служебной папки
 import { list, put } from '@vercel/blob';
 
 const PREFIX = 'memories/';
@@ -24,11 +25,11 @@ const json = (data, status = 200) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
 
-async function listPhotos() {
+async function listPhotos(prefix = PREFIX) {
   const blobs = [];
   let cursor;
   do {
-    const page = await list({ prefix: PREFIX, cursor, limit: 1000 });
+    const page = await list({ prefix, cursor, limit: 1000 });
     blobs.push(...page.blobs);
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
@@ -37,9 +38,10 @@ async function listPhotos() {
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }
 
-export async function GET() {
+export async function GET(request) {
+  const dry = new URL(request.url).searchParams.has('dry');
   try {
-    return json({ photos: await listPhotos() });
+    return json({ photos: await listPhotos(dry ? 'test/' : PREFIX) });
   } catch (err) {
     console.error(err);
     return json({ error: 'Не удалось получить фото' }, 500);
