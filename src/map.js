@@ -44,14 +44,17 @@ export function createMemoryMap(screen, { memories, finale }) {
   const nextBtn = sheet.querySelector('[data-nav="next"]');
   const handle = sheet.querySelector('.sheet-handle');
 
-  const items = [...memories].sort((a, b) => a.date.localeCompare(b.date));
+  // По дате — только если даты есть у всех мест; иначе порядок как в конфиге
+  const items = memories.every((m) => m.date)
+    ? [...memories].sort((a, b) => a.date.localeCompare(b.date))
+    : [...memories];
   const latlngs = items.map((m) => L.latLng(m.lat, m.lng));
   const bounds = L.latLngBounds(latlngs);
 
   const map = L.map(mapEl, {
     zoomControl: false,
     attributionControl: false,
-    zoomSnap: 0.25,
+    zoomSnap: 1, // только целые масштабы: на дробных между плитками акварели видны швы
   });
   // Снизу карточка, поэтому управление и копирайты — справа сверху
   L.control.zoom({ position: 'topright' }).addTo(map);
@@ -146,13 +149,15 @@ export function createMemoryMap(screen, { memories, finale }) {
         <button class="btn btn-ghost sheet-restart" type="button">Посмотреть сначала</button>`;
     } else {
       const m = items[index];
-      html = `
-        <figure class="sheet-photo">
-          <img src="${esc(m.photo)}" alt="${esc(m.title)}" loading="lazy" decoding="async" />
-        </figure>
-        <p class="sheet-date"><time datetime="${esc(m.date)}">${formatDate(m.date)}</time></p>
-        <h2 class="sheet-title">${esc(m.title)}</h2>
-        <p class="sheet-text">${esc(m.text)}</p>`;
+      html = [
+        m.photo &&
+          `<figure class="sheet-photo"><img src="${esc(m.photo)}" alt="${esc(m.title)}" loading="lazy" decoding="async" /></figure>`,
+        m.date && `<p class="sheet-date"><time datetime="${esc(m.date)}">${formatDate(m.date)}</time></p>`,
+        `<h2 class="sheet-title">${esc(m.title)}</h2>`,
+        m.text && `<p class="sheet-text">${esc(m.text)}</p>`,
+      ]
+        .filter(Boolean)
+        .join('');
     }
     body.innerHTML = html;
     body.scrollTop = 0;
