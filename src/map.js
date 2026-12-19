@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { formatDate, plural } from './time.js';
 import { motion } from './motion.js';
+import { openLightbox, isLightboxOpen } from './lightbox.js';
 
 const HEART = 'M12 21.2 3.9 13.3a5.2 5.2 0 0 1 0-7.4 5.3 5.3 0 0 1 7.5 0l.6.6.6-.6a5.3 5.3 0 0 1 7.5 0 5.2 5.2 0 0 1 0 7.4Z';
 
@@ -38,6 +39,7 @@ const esc = (s) =>
 export function createMemoryMap(screen, { memories, finale }) {
   const mapEl = screen.querySelector('#map');
   const sheet = screen.querySelector('.sheet');
+  const head = sheet.querySelector('.sheet-head');
   const body = sheet.querySelector('.sheet-body');
   const count = sheet.querySelector('.nav-count');
   const prevBtn = sheet.querySelector('[data-nav="prev"]');
@@ -58,7 +60,29 @@ export function createMemoryMap(screen, { memories, finale }) {
   });
   // Снизу карточка, поэтому управление и копирайты — справа сверху
   L.control.zoom({ position: 'topright' }).addTo(map);
-  L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
+  const attribution = L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
+  // На телефоне копирайты свёрнуты в значок «©», по нажатию раскрываются
+  const attrEl = attribution.getContainer();
+  attrEl.setAttribute('role', 'button');
+  attrEl.setAttribute('tabindex', '0');
+  attrEl.setAttribute('aria-label', 'Источники карты');
+  attrEl.setAttribute('aria-expanded', 'false');
+  const toggleAttr = (open) => {
+    const v = open ?? !attrEl.classList.contains('is-open');
+    attrEl.classList.toggle('is-open', v);
+    attrEl.setAttribute('aria-expanded', String(v));
+  };
+  attrEl.addEventListener('click', (e) => {
+    if (e.target.closest('a') && attrEl.classList.contains('is-open')) return;
+    toggleAttr();
+  });
+  attrEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleAttr();
+    }
+  });
+  map.on('click movestart', () => toggleAttr(false));
   map.fitBounds(bounds, { padding: [40, 40] });
 
   let tileLayer = L.tileLayer(TILES.watercolor.url, TILES.watercolor.options).addTo(map);
@@ -108,15 +132,24 @@ export function createMemoryMap(screen, { memories, finale }) {
   // index: -1 — вступление, 0..n-1 — воспоминания, n — финал
   let index = -1;
   const last = items.length;
+  let collapsed = false;
+  let collapseY = 0;
+
+  const photosOf = (m) => (Array.isArray(m.photos) && m.photos.length ? m.photos : m.photo ? [m.photo] : []);
 
   function isWide() {
     return window.matchMedia('(min-width: 760px)').matches;
   }
 
+  /** Сколько карточки видно над картой */
+  function visibleSheetHeight() {
+    return collapsed ? sheet.offsetHeight - collapseY : sheet.offsetHeight;
+  }
+
   /** Отступы, чтобы точка не пряталась под карточкой */
   function overlayOffset() {
     if (isWide()) return L.point(-(sheet.offsetWidth + 32) / 2, 0);
-    return L.point(0, sheet.offsetHeight / 2);
+    return L.point(0, visibleSheetHeight() / 2);
   }
 
   function flyToPoint(latlng, zoom) {
@@ -129,40 +162,56 @@ export function createMemoryMap(screen, { memories, finale }) {
     const pad = 36;
     const opts = isWide()
       ? { paddingTopLeft: [sheet.offsetWidth + 32 + pad, pad], paddingBottomRight: [pad, pad] }
-      : { paddingTopLeft: [pad, pad + 20], paddingBottomRight: [pad, sheet.offsetHeight + pad] };
+      : { paddingTopLeft: [pad, pad + 20], paddingBottomRight: [pad, visibleSheetHeight() + pad] };
     if (motion.reduced) map.fitBounds(bounds, { ...opts, animate: false });
     else map.flyToBounds(bounds, { ...opts, duration: 1.4 });
   }
 
+  function galleryHtml(m) {
+    const photos = photosOf(m);
+    if (!photos.length) return '';
+    return `<div class="gallery${photos.length === 1 ? ' is-single' : ''}" role="list" aria-label="Фото">${photos
+      .map(
+        (src, i) =>
+          `<button class="gallery-item" type="button" role="listitem" data-photo="${i}" aria-label="Открыть фото ${i + 1} из ${photos.length}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></button>`,
+      )
+      .join('')}</div>`;
+  }
+
   function render() {
+    let title;
     let html;
     if (index === -1) {
+      title = 'Наши места';
       html = `
-        <h2 class="sheet-title">Наши места</h2>
         <p class="sheet-text">${items.length} ${plural(items.length, ['точка', 'точки', 'точек'])} на карте, где нам было особенно хорошо. Листай по порядку или нажимай на сердечки.</p>
         <button class="btn btn-primary sheet-start" type="button">Начать с первого</button>`;
     } else if (index === last) {
+      title = finale.title;
       html = `
-        <h2 class="sheet-title">${esc(finale.title)}</h2>
         <p class="sheet-text">${esc(finale.text)}</p>
         <p class="sheet-signature">${esc(finale.signature)}</p>
         <button class="btn btn-ghost sheet-restart" type="button">Посмотреть сначала</button>`;
     } else {
       const m = items[index];
+      title = m.title;
       html = [
-        m.photo &&
-          `<figure class="sheet-photo"><img src="${esc(m.photo)}" alt="${esc(m.title)}" loading="lazy" decoding="async" /></figure>`,
         m.date && `<p class="sheet-date"><time datetime="${esc(m.date)}">${formatDate(m.date)}</time></p>`,
-        `<h2 class="sheet-title">${esc(m.title)}</h2>`,
+        galleryHtml(m),
         m.text && `<p class="sheet-text">${esc(m.text)}</p>`,
       ]
         .filter(Boolean)
         .join('');
     }
+    head.innerHTML = `<h2 class="sheet-title">${esc(title)}</h2>`;
     body.innerHTML = html;
+    body.hidden = !html.trim();
     body.scrollTop = 0;
     body.querySelector('.sheet-start')?.addEventListener('click', () => go(0));
     body.querySelector('.sheet-restart')?.addEventListener('click', () => go(-1));
+    body.querySelectorAll('[data-photo]').forEach((btn) =>
+      btn.addEventListener('click', () => openLightbox(photosOf(items[index]), Number(btn.dataset.photo), items[index].title)),
+    );
 
     count.textContent = index >= 0 && index < last ? `${index + 1} из ${items.length}` : '';
     prevBtn.disabled = index === -1;
@@ -174,40 +223,110 @@ export function createMemoryMap(screen, { memories, finale }) {
 
   function go(i) {
     index = Math.max(-1, Math.min(last, i));
-    setCollapsed(false);
     render();
+    setCollapsed(false);
     // Высота карточки меняется вместе с содержимым — летим после перерисовки
     requestAnimationFrame(() => {
-      if (index >= 0 && index < last) flyToPoint(latlngs[index], 15);
+      if (index >= 0 && index < last) flyToPoint(latlngs[index], 14);
       else flyToAll();
     });
   }
 
+  // ── Свёрнутая карточка: видна только шапка с названием ──────────
+  function measureCollapse() {
+    // Оставляем видимыми «ручку» и шапку с названием (+ отступ под полоску «домой» на iPhone)
+    const safe = parseFloat(getComputedStyle(sheet).paddingBottom) || 14;
+    const peek = head.offsetTop + head.offsetHeight + Math.max(10, safe);
+    collapseY = Math.max(0, sheet.offsetHeight - peek);
+    sheet.style.setProperty('--collapse-y', `${collapseY}px`);
+  }
+
   function setCollapsed(v) {
-    sheet.classList.toggle('is-collapsed', v);
-    handle.setAttribute('aria-expanded', String(!v));
-    handle.setAttribute('aria-label', v ? 'Развернуть карточку' : 'Свернуть карточку');
+    collapsed = Boolean(v) && !isWide();
+    measureCollapse();
+    sheet.classList.toggle('is-collapsed', collapsed);
+    handle.setAttribute('aria-expanded', String(!collapsed));
+    handle.setAttribute('aria-label', collapsed ? 'Развернуть карточку' : 'Свернуть карточку');
+    // Спрятанная часть не должна ловить фокус
+    body.toggleAttribute('inert', collapsed);
+    sheet.querySelector('.sheet-nav').toggleAttribute('inert', collapsed);
   }
 
   prevBtn.addEventListener('click', () => go(index - 1));
   nextBtn.addEventListener('click', () => go(index + 1));
-  handle.addEventListener('click', () => setCollapsed(!sheet.classList.contains('is-collapsed')));
+  handle.addEventListener('click', () => setCollapsed(!collapsed));
+  head.addEventListener('click', () => collapsed && setCollapsed(false));
+  window.addEventListener('resize', () => setCollapsed(collapsed));
 
-  // Свайп по карточке влево/вправо на телефоне
-  let sx = 0;
-  let sy = 0;
+  // Жесты на карточке: вниз/вверх — свернуть/развернуть (карточка едет за пальцем),
+  // влево/вправо — соседнее место (кроме галереи: там листаются фото)
+  let drag = null;
   sheet.addEventListener('touchstart', (e) => {
-    sx = e.touches[0].clientX;
-    sy = e.touches[0].clientY;
+    if (isWide() || isLightboxOpen() || e.touches.length > 1) return;
+    const t = e.touches[0];
+    measureCollapse();
+    drag = {
+      x0: t.clientX,
+      y0: t.clientY,
+      t0: performance.now(),
+      dir: null,
+      base: collapsed ? collapseY : 0,
+      inGallery: Boolean(e.target.closest('.gallery')),
+      inBody: body.contains(e.target),
+    };
   }, { passive: true });
+
+  sheet.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const t = e.touches[0];
+    const dx = t.clientX - drag.x0;
+    const dy = t.clientY - drag.y0;
+    if (!drag.dir) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      drag.dir = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
+      // Длинный текст сначала прокручивается, и только от самого верха карточка тянется вниз
+      const scrollable = body.scrollHeight > body.clientHeight + 1;
+      if (drag.dir === 'v' && drag.inBody && !collapsed && scrollable && (dy < 0 || body.scrollTop > 0)) {
+        drag.dir = 'scroll';
+      }
+      if (drag.dir === 'v') sheet.classList.add('is-dragging');
+    }
+    if (drag.dir !== 'v') return;
+    e.preventDefault();
+    let y = drag.base + dy;
+    // Лёгкое сопротивление за пределами крайних положений
+    if (y < 0) y = y / 4;
+    if (y > collapseY) y = collapseY + (y - collapseY) / 4;
+    sheet.style.transform = `translateY(${y}px)`;
+  }, { passive: false });
+
   sheet.addEventListener('touchend', (e) => {
-    const dx = e.changedTouches[0].clientX - sx;
-    const dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1));
-  }, { passive: true });
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - d.x0;
+    const dy = t.clientY - d.y0;
+    if (d.dir === 'h') {
+      if (!d.inGallery && Math.abs(dx) > 60) go(index + (dx < 0 ? 1 : -1));
+      return;
+    }
+    if (d.dir !== 'v') return;
+    sheet.classList.remove('is-dragging');
+    sheet.style.transform = '';
+    const v = dy / Math.max(1, performance.now() - d.t0); // px/мс
+    if (d.base === 0) setCollapsed(dy > 70 || v > 0.45);
+    else setCollapsed(!(dy < -40 || v < -0.45));
+  });
+
+  sheet.addEventListener('touchcancel', () => {
+    drag = null;
+    sheet.classList.remove('is-dragging');
+    sheet.style.transform = '';
+  });
 
   document.addEventListener('keydown', (e) => {
-    if (document.body.dataset.screen !== 'map') return;
+    if (document.body.dataset.screen !== 'map' || isLightboxOpen()) return;
     // Внутри самой карты стрелки двигают карту — не мешаем Leaflet
     if (mapEl.contains(e.target) || e.target.closest?.('input, textarea')) return;
     if (e.key === 'ArrowRight') go(index + 1);
@@ -221,6 +340,7 @@ export function createMemoryMap(screen, { memories, finale }) {
       map.invalidateSize();
       requestAnimationFrame(() => {
         map.invalidateSize();
+        setCollapsed(false);
         flyToAll();
       });
     },

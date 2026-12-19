@@ -784,8 +784,9 @@ body:not([data-screen='cake']) .flame-core {
   background: radial-gradient(closest-side, rgba(70, 25, 60, 0.4), transparent);
 }
 
-.heart-marker svg {
+.leaflet-map-pane .heart-marker svg {
   position: relative;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -797,6 +798,7 @@ body:not([data-screen='cake']) .flame-core {
 
 .heart-marker b {
   position: absolute;
+  z-index: 2;
   inset: 0 0 7px;
   display: grid;
   place-items: center;
@@ -848,9 +850,41 @@ body:not([data-screen='cake']) .flame-core {
   padding: 0 1.25rem max(0.9rem, env(safe-area-inset-bottom));
   background: rgba(26, 21, 50, 0.97);
   border-radius: 24px 24px 0 0;
+  /* лёгкая тень: тяжёлая выглядит грязной на светлой акварели */
   box-shadow:
     0 -1px 0 rgba(255, 243, 227, 0.1),
-    0 -20px 50px rgba(0, 0, 0, 0.45);
+    0 -6px 22px rgba(40, 20, 50, 0.22);
+  transition: transform 0.38s cubic-bezier(0.22, 0.9, 0.3, 1);
+  touch-action: none;
+}
+
+/* Свёрнута: над картой видна только шапка с названием */
+.sheet.is-collapsed {
+  transform: translateY(var(--collapse-y, 0));
+}
+
+/* Спрятанная часть гаснет, чтобы снизу не выглядывал край галереи */
+.sheet-body,
+.sheet-nav {
+  transition: opacity 0.25s ease;
+}
+
+.sheet.is-collapsed .sheet-body,
+.sheet.is-collapsed .sheet-nav {
+  opacity: 0;
+}
+
+.sheet.is-dragging {
+  transition: none;
+  will-change: transform;
+}
+
+.sheet-head {
+  flex: none;
+}
+
+.sheet.is-collapsed .sheet-head {
+  cursor: pointer;
 }
 
 .sheet-handle {
@@ -863,6 +897,8 @@ body:not([data-screen='cake']) .flame-core {
   border: 0;
   background: none;
   cursor: pointer;
+  flex: none;
+  touch-action: none;
 }
 
 .sheet-handle span {
@@ -875,24 +911,47 @@ body:not([data-screen='cake']) .flame-core {
 .sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: 1rem;
+  /* место для подсветки кнопки, чтобы край прокрутки её не обрезал */
+  margin: 0 -1.25rem;
+  padding: 0.25rem 1.25rem 1rem;
+  touch-action: pan-y;
 }
 
-.sheet.is-collapsed .sheet-body {
+/* Галерея: листается свайпом, следующее фото выглядывает справа */
+.gallery {
+  display: flex;
+  gap: 8px;
+  margin: 0 -1.25rem 1rem;
+  padding: 0 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 1.25rem;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.gallery::-webkit-scrollbar {
   display: none;
 }
 
-.sheet-photo {
-  margin: 0 0 1rem;
+.gallery-item {
+  flex: 0 0 80%;
+  height: min(24dvh, 220px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
   overflow: hidden;
-  border-radius: 16px;
-  aspect-ratio: 16 / 9;
-  max-height: 24dvh;
-  width: 100%;
   background: var(--dusk);
+  scroll-snap-align: start;
+  cursor: zoom-in;
 }
 
-.sheet-photo img {
+.gallery.is-single .gallery-item {
+  flex-basis: 100%;
+}
+
+.gallery-item img {
   display: block;
   width: 100%;
   height: 100%;
@@ -928,6 +987,12 @@ body:not([data-screen='cake']) .flame-core {
   font-style: italic;
   font-size: 1.35rem;
   color: var(--honey);
+}
+
+.sheet .btn-primary {
+  box-shadow:
+    0 0 0 1px rgba(255, 198, 92, 0.5),
+    0 6px 16px -8px rgba(255, 198, 92, 0.7);
 }
 
 .sheet-start,
@@ -970,6 +1035,139 @@ body:not([data-screen='cake']) .flame-core {
 .nav-count {
   font-style: italic;
   color: var(--milk-dim);
+}
+
+/* ─── Просмотр фото на весь экран ──────────────────────────── */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  background: rgba(8, 6, 20, calc(0.94 - min(var(--drag, 0px) / 600px, 0.5)));
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.lightbox.is-open {
+  opacity: 1;
+}
+
+.lb-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.lb-track::-webkit-scrollbar {
+  display: none;
+}
+
+.lb-slide {
+  flex: 0 0 100%;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: max(56px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.lb-slide img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+  transform: translateY(var(--drag, 0px)) scale(0.97);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.lightbox.is-open .lb-slide img {
+  transform: translateY(var(--drag, 0px));
+}
+
+.lightbox.is-dragging .lb-slide img {
+  transition: none;
+}
+
+.lb-bar {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 20px;
+  pointer-events: none;
+}
+
+.lb-count {
+  font-style: italic;
+  color: var(--milk-dim);
+}
+
+.lb-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 243, 227, 0.12);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.lb-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--milk);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Стрелки — только там, где есть мышь; на телефоне листается свайпом */
+.lb-nav {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 243, 227, 0.12);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.lb-prev {
+  left: 16px;
+}
+
+.lb-next {
+  right: 16px;
+}
+
+.lb-nav:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-nav {
+    display: block;
+  }
+
+  .lightbox.is-single .lb-nav {
+    display: none;
+  }
 }
 
 /* ─── Музыка ────────────────────────────────────────────────── */
@@ -1024,9 +1222,15 @@ body:not([data-screen='cake']) .flame-core {
     display: none;
   }
 
-  .sheet-photo {
-    max-height: 260px;
+  .sheet.is-collapsed {
+    transform: none;
   }
+
+  .gallery-item {
+    flex-basis: 85%;
+    height: 220px;
+  }
+
 
   .cake-room {
     justify-content: center;
@@ -1039,12 +1243,40 @@ body:not([data-screen='cake']) .flame-core {
   }
 
   .leaflet-control-attribution {
-    max-width: 62vw;
-    margin: 6px 6px 0 0 !important;
-    padding: 2px 6px !important;
-    font-size: 9px;
-    line-height: 1.35;
+    position: relative;
+    width: 28px;
+    height: 28px;
+    margin: 8px 8px 0 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: 50% !important;
+    font-size: 0;
+    cursor: pointer;
+  }
+
+  .leaflet-control-attribution::before {
+    content: '©';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    color: var(--milk);
+  }
+
+  .leaflet-control-attribution.is-open {
+    width: auto;
+    height: auto;
+    max-width: 72vw;
+    padding: 5px 9px !important;
+    border-radius: 10px !important;
+    font-size: 10px;
+    line-height: 1.4;
     text-align: right;
+  }
+
+  .leaflet-control-attribution.is-open::before {
+    display: none;
   }
 }
 
