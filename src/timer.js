@@ -6,8 +6,8 @@ export function splitTime(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000));
   return {
     total,
-    days: Math.floor(total / 86400),
-    hours: Math.floor((total % 86400) / 3600),
+    // Дней на табло нет: часы считаются целиком (за двое суток будет 48)
+    hours: Math.floor(total / 3600),
     minutes: Math.floor((total % 3600) / 60),
     seconds: total % 60,
   };
@@ -41,13 +41,12 @@ export function createCountdown(root, { target, onZero }) {
   }
 
   function render(t) {
-    renderUnit('days', t.days);
     renderUnit('hours', t.hours);
     renderUnit('minutes', t.minutes);
     renderUnit('seconds', t.seconds);
     // Для скринридеров — раз в минуту, чтобы не тараторить
     if (t.seconds === 0 || !sr.textContent) {
-      sr.textContent = `Осталось ${t.days} ${plural(t.days, UNIT_WORDS.days)}, ${t.hours} ${plural(t.hours, UNIT_WORDS.hours)}, ${t.minutes} ${plural(t.minutes, UNIT_WORDS.minutes)}`;
+      sr.textContent = `Осталось ${t.hours} ${plural(t.hours, UNIT_WORDS.hours)}, ${t.minutes} ${plural(t.minutes, UNIT_WORDS.minutes)}`;
     }
   }
 

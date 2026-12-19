@@ -226,8 +226,8 @@ body[data-screen='map'] #sky {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  /* размер подобран так, чтобы 8 цифр помещались в 375px */
-  font-size: min(10.6vw, 7.25rem);
+  /* размер подобран так, чтобы 6 цифр (чч:мм:сс) помещались в 375px */
+  font-size: min(14.2vw, 9rem);
 }
 
 .cd-group {
