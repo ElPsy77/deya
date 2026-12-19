@@ -175,9 +175,9 @@ function initCake() {
         if (finished) return;
         // За раз гаснет примерно четверть торта (сильнее дуешь — больше),
         // так что хватает 2–4 коротких выдохов или одного длинного
-        let k = Math.ceil(cake.total / 4) + Math.round(strength * 3);
+        let k = Math.ceil(cake.total / 6) + Math.round(strength * 2);
         // Одну-две «упрямые» свечи не оставляем — гаснут вместе с остальными
-        if (cake.litCount() - k <= 2) k = cake.litCount();
+        if (cake.litCount() - k <= 1) k = cake.litCount();
         const lit = cake.lit().sort(() => Math.random() - 0.5).slice(0, k);
         lit.forEach((c, i) => setTimeout(() => blowOut(c), i * 90));
       },
