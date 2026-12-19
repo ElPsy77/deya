@@ -86,6 +86,7 @@ export default {
       lat: 43.145075,
       lng: 76.885961,
       text: 'Пейзаж природы делает твою красоту ещё более очаровательной.',
+      photos: ['/photos/risovali/1.jpg', '/photos/risovali/2.jpg', '/photos/risovali/3.jpg', '/photos/risovali/4.jpg'],
     },
   ],
 
