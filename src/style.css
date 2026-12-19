@@ -37,7 +37,6 @@ body {
   background:
     radial-gradient(120% 70% at 50% 110%, #3a2f6b 0%, transparent 60%),
     linear-gradient(180deg, var(--night-deep) 0%, var(--night) 55%, var(--dusk) 100%);
-  background-attachment: fixed;
   color: var(--milk);
   font-family: var(--font-text);
   font-size: 1.0625rem;
@@ -71,6 +70,15 @@ button {
   display: none !important;
 }
 
+#confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 #sky {
   position: fixed;
   inset: 0;
@@ -79,7 +87,16 @@ button {
   transition: opacity 1.2s ease;
 }
 
-body[data-screen='map'] #sky {
+body[data-screen='map'] #confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#sky {
   opacity: 0;
 }
 
@@ -91,11 +108,9 @@ body[data-screen='map'] #sky {
   opacity: 0;
   visibility: hidden;
   transform: scale(1.04);
-  filter: blur(6px);
   transition:
     opacity var(--screen-dur) ease,
     transform var(--screen-dur) var(--ease-out),
-    filter var(--screen-dur) ease,
     visibility 0s linear var(--screen-dur);
 }
 
@@ -103,11 +118,9 @@ body[data-screen='map'] #sky {
   opacity: 1;
   visibility: visible;
   transform: none;
-  filter: none;
   transition:
     opacity var(--screen-dur) ease 0.15s,
     transform var(--screen-dur) var(--ease-out) 0.15s,
-    filter var(--screen-dur) ease 0.15s,
     visibility 0s;
 }
 
@@ -412,21 +425,24 @@ body[data-screen='map'] #sky {
   overflow: visible;
 }
 
-/* Пламя */
+/* Пламя. Основание пламени — точка (0,0) его группы, поэтому origin задаём
+   в локальных координатах: так браузеру не нужно каждый кадр мерить bbox. */
 .flame {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-box: view-box;
+  transform-origin: 0 0;
   animation: sway var(--sway, 3s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 
 .flame-core {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-box: view-box;
+  transform-origin: 0 0;
   animation: flicker var(--dur, 1.2s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 
-.halo {
-  animation: halo var(--dur, 1.2s) ease-in-out var(--delay, 0s) infinite alternate;
+/* Когда экран торта не виден, пламя не анимируем */
+body:not([data-screen='cake']) .flame,
+body:not([data-screen='cake']) .flame-core {
+  animation-play-state: paused;
 }
 
 @keyframes sway {
@@ -452,15 +468,6 @@ body[data-screen='map'] #sky {
   }
   100% {
     transform: scale(0.97, 1.05);
-    opacity: 1;
-  }
-}
-
-@keyframes halo {
-  from {
-    opacity: 0.85;
-  }
-  to {
     opacity: 1;
   }
 }
@@ -491,8 +498,8 @@ body[data-screen='map'] #sky {
   stroke-dasharray: 48;
   stroke-dashoffset: 48;
   opacity: 0;
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-box: view-box;
+  transform-origin: 0 0;
   animation: smoke 2.4s ease-out forwards;
 }
 
@@ -762,12 +769,23 @@ body[data-screen='map'] #sky {
   width: 44px;
   height: 44px;
   transform-origin: 50% 90%;
-  filter: drop-shadow(0 5px 12px rgba(245, 138, 174, 0.55));
   transition: transform 0.35s var(--ease-out);
   cursor: pointer;
 }
 
+.heart-marker::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 30px;
+  height: 10px;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, rgba(70, 25, 60, 0.4), transparent);
+}
+
 .heart-marker svg {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -817,16 +835,6 @@ body[data-screen='map'] #sky {
   }
 }
 
-.memory-route {
-  animation: route 24s linear infinite;
-}
-
-@keyframes route {
-  to {
-    stroke-dashoffset: -220;
-  }
-}
-
 /* Карточка: на телефоне — шторка снизу */
 .sheet {
   position: absolute;
@@ -838,9 +846,7 @@ body[data-screen='map'] #sky {
   flex-direction: column;
   max-height: 68dvh;
   padding: 0 1.25rem max(0.9rem, env(safe-area-inset-bottom));
-  background: rgba(26, 21, 50, 0.9);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
+  background: rgba(26, 21, 50, 0.97);
   border-radius: 24px 24px 0 0;
   box-shadow:
     0 -1px 0 rgba(255, 243, 227, 0.1),
@@ -979,10 +985,8 @@ body[data-screen='map'] #sky {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(27, 22, 50, 0.75);
+  background: rgba(27, 22, 50, 0.9);
   box-shadow: inset 0 0 0 1px rgba(255, 243, 227, 0.2);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   cursor: pointer;
 }
 
@@ -1059,15 +1063,12 @@ body[data-screen='map'] #sky {
   .screen,
   .screen.is-active {
     transform: none;
-    filter: none;
   }
 
   .flame,
   .flame-core,
-  .halo,
   .cd-sep,
   .caret,
-  .memory-route,
   .heart-icon.is-active .heart-marker,
   .meter[data-state='calibrating'] .meter-track {
     animation: none;

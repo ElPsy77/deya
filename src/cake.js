@@ -205,7 +205,7 @@ export function buildCake(svg, count) {
 
     const flameScale = n > 20 ? 0.7 : n > 12 ? 0.82 : 1;
     const flameWrap = el('g', { class: 'flame-wrap', transform: `translate(0 ${-h - 5}) scale(${flameScale})` }, g);
-    el('circle', { class: 'halo', r: 20, cy: -8, fill: 'url(#halo)' }, flameWrap);
+    el('circle', { class: 'halo', r: 20, cy: -8, fill: 'url(#halo)', opacity: 0.92 }, flameWrap);
     const flame = el('g', {
       class: 'flame',
       style: `--dur:${(0.9 + Math.random() * 0.8).toFixed(2)}s;--sway:${(2.4 + Math.random() * 2.2).toFixed(2)}s;--delay:-${(Math.random() * 2).toFixed(2)}s`,

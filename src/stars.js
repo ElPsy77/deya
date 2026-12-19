@@ -12,7 +12,7 @@ export function createSky(canvas) {
   let h = 0;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -21,7 +21,7 @@ export function createSky(canvas) {
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = Math.round(Math.min(260, (w * h) / 4200));
+    const count = Math.round(Math.min(180, (w * h) / 5000));
     stars = Array.from({ length: count }, () => {
       const big = Math.random() < 0.08;
       return {
@@ -80,17 +80,23 @@ export function createSky(canvas) {
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(s.x - s.vx * 14, s.y - s.vy * 14);
         ctx.stroke();
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= 0.015;
+        // кадр рисуется раз в ~32 мс, поэтому шаг двойной
+        s.x += s.vx * 2;
+        s.y += s.vy * 2;
+        s.life -= 0.03;
         if (s.life <= 0) shooting = null;
       }
     }
     ctx.globalAlpha = 1;
   }
 
+  // Мерцанию хватает 30 кадров в секунду — вдвое меньше работы для телефона
+  let lastDraw = 0;
   function loop(t) {
-    draw(t);
+    if (t - lastDraw >= 32) {
+      lastDraw = t;
+      draw(t);
+    }
     raf = requestAnimationFrame(loop);
   }
 

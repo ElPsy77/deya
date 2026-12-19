@@ -1,5 +1,19 @@
-import confetti from 'canvas-confetti';
+import confettiLib from 'canvas-confetti';
 import { motion } from './motion.js';
+
+// Свой холст + useWorker: частицы считаются в отдельном потоке (OffscreenCanvas),
+// поэтому салют не мешает анимациям торта и печатной машинке.
+let instance = null;
+function confetti(opts) {
+  if (!instance) {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'confetti';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    instance = confettiLib.create(canvas, { resize: true, useWorker: true });
+  }
+  return instance(opts);
+}
 
 const COLORS = ['#FFC65C', '#F58AAE', '#FFF3E3', '#9FD8CB', '#C9A7FF'];
 
