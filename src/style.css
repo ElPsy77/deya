@@ -84,20 +84,14 @@ button {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  transition: opacity 1.2s ease;
+  transition: opacity 1.2s ease, visibility 0s;
 }
 
-body[data-screen='map'] #confetti {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-#sky {
+/* На карте звёзды не видны — убираем холст совсем, чтобы не занимал видеопамять */
+body[data-screen='map'] #sky {
   opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s ease, visibility 0s linear 1.2s;
 }
 
 /* ─── Экраны и переходы ─────────────────────────────────────── */

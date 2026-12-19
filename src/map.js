@@ -33,6 +33,9 @@ const TILES = {
   },
 };
 
+// Меньше плиток в памяти: iPhone при нехватке видеопамяти перестаёт рисовать слой карты целиком
+const TILE_DEFAULTS = { keepBuffer: 1, updateWhenZooming: false, updateWhenIdle: true };
+
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -85,7 +88,7 @@ export function createMemoryMap(screen, { memories, finale }) {
   map.on('click movestart', () => toggleAttr(false));
   map.fitBounds(bounds, { padding: [40, 40] });
 
-  let tileLayer = L.tileLayer(TILES.watercolor.url, TILES.watercolor.options).addTo(map);
+  let tileLayer = L.tileLayer(TILES.watercolor.url, { ...TILE_DEFAULTS, ...TILES.watercolor.options }).addTo(map);
   mapEl.dataset.tiles = 'watercolor';
   let loaded = 0;
   let failed = 0;
@@ -95,7 +98,7 @@ export function createMemoryMap(screen, { memories, finale }) {
     // Ни одна плитка не загрузилась — домен не подключён в Stadia или сервис недоступен
     if (failed >= 3 && loaded === 0 && mapEl.dataset.tiles === 'watercolor') {
       map.removeLayer(tileLayer);
-      tileLayer = L.tileLayer(TILES.osm.url, TILES.osm.options).addTo(map);
+      tileLayer = L.tileLayer(TILES.osm.url, { ...TILE_DEFAULTS, ...TILES.osm.options }).addTo(map);
       mapEl.dataset.tiles = 'osm';
     }
   });
