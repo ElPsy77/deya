@@ -53,6 +53,7 @@ export default {
       lat: 43.390731,
       lng: 76.910478,
       text: 'Легендарное место (прости за душ).',
+      photos: ['/photos/parklive/1.jpg', '/photos/parklive/2.jpg', '/photos/parklive/3.jpg', '/photos/parklive/4.jpg'],
     },
     {
       title: 'Опа, запах креветок вспоминается',
