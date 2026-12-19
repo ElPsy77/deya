@@ -59,6 +59,7 @@ export default {
       lat: 43.22549, // улица Тимирязева, 111а
       lng: 76.89023,
       text: 'Сюда мы впервые сходили вместе.',
+      photos: ['/photos/cerkov/1.jpg'],
     },
     {
       title: 'КПП Park Live',
