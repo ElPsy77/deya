@@ -55,7 +55,7 @@ export function createMemoryMap(screen, { memories, finale }) {
   });
   // Снизу карточка, поэтому управление и копирайты — справа сверху
   L.control.zoom({ position: 'topright' }).addTo(map);
-  L.control.attribution({ position: 'topright', prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
+  L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
   map.fitBounds(bounds, { padding: [40, 40] });
 
   let tileLayer = L.tileLayer(TILES.watercolor.url, TILES.watercolor.options).addTo(map);

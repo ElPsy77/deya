@@ -1033,6 +1033,15 @@ body[data-screen='map'] #sky {
   .leaflet-control-zoom {
     display: none;
   }
+
+  .leaflet-control-attribution {
+    max-width: 62vw;
+    margin: 6px 6px 0 0 !important;
+    padding: 2px 6px !important;
+    font-size: 9px;
+    line-height: 1.35;
+    text-align: right;
+  }
 }
 
 @media (max-height: 640px) {
